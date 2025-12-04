@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div id="loading-screen" class="fixed inset-0 bg-agri-dark z-40 flex flex-col items-center justify-center">
+    <div class="w-16 h-16 border-4 border-agri-green border-t-transparent rounded-full animate-spin mb-4"></div>
+    <div class="font-mono text-agri-green animate-pulse">INITIALIZING_SIMULATION...</div>
+</div>
+
+<div id="main-interface" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Left Column: Environment & Crop Status -->
+    <div class="lg:col-span-1 space-y-6">
+        <!-- Environment Panel -->
+        <div class="bg-agri-panel border border-gray-700 rounded-lg p-6 shadow-lg relative overflow-hidden group">
+            <div class="absolute top-0 right-0 p-2 opacity-20 group-hover:opacity-40 transition-opacity">
+                <svg class="w-16 h-16 text-agri-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
+            </div>
+            <h2 class="font-mono text-sm text-gray-400 mb-4 border-b border-gray-700 pb-2">ENVIRONMENT_METRICS</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <div class="text-xs text-gray-500 mb-1">TEMP</div>
+                    <div id="env-temp" class="font-mono text-2xl text-white">--°C</div>
+                </div>
+                <div>
+                    <div class="text-xs text-gray-500 mb-1">HUMIDITY</div>
+                    <div id="env-humidity" class="font-mono text-2xl text-agri-green">--%</div>
+                </div>
+                <div>
+                    <div class="text-xs text-gray-500 mb-1">SOIL_MOISTURE</div>
+                    <div id="env-soil" class="font-mono text-2xl text-blue-400">--%</div>
+                </div>
+                <div>
+                    <div class="text-xs text-gray-500 mb-1">WEATHER</div>
+                    <div id="env-weather" class="font-mono text-sm text-white leading-tight">--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Crop Status Panel -->
+        <div class="bg-agri-panel border border-gray-700 rounded-lg p-6 shadow-lg">
+            <h2 class="font-mono text-sm text-gray-400 mb-4 border-b border-gray-700 pb-2">CROP_STATUS</h2>
+            <div class="flex items-center justify-between mb-4">
+                <span id="crop-name" class="text-2xl font-bold text-white">--</span>
+                <span id="crop-stage" class="px-3 py-1 rounded-full bg-gray-800 text-xs font-mono text-agri-green border border-agri-green/30">--</span>
+            </div>
+            <div class="space-y-2">
+                <div class="flex justify-between text-xs text-gray-400">
+                    <span>HEALTH_INTEGRITY</span>
+                    <span id="crop-health-val">--%</span>
+                </div>
+                <div class="w-full bg-gray-800 rounded-full h-2 overflow-hidden">
+                    <div id="crop-health-bar" class="bg-agri-green h-2 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Center Column: Crisis & Decision -->
+    <div class="lg:col-span-2 space-y-6">
+        <!-- Crisis Alert -->
+        <div class="bg-red-900/20 border border-red-500/50 rounded-lg p-6 relative overflow-hidden animate-pulse-slow">
+            <div class="absolute top-0 left-0 w-1 h-full bg-red-500"></div>
+            <div class="flex items-start gap-4">
+                <div class="p-3 bg-red-500/20 rounded-lg">
+                    <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                </div>
+                <div>
+                    <h2 class="font-mono text-red-500 text-sm mb-1">CRITICAL_ALERT</h2>
+                    <h3 id="crisis-title" class="text-2xl font-bold text-white mb-2">--</h3>
+                    <p id="crisis-desc" class="text-gray-300 leading-relaxed">--</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Decision Options -->
+        <div id="decision-panel">
+            <h2 class="font-mono text-sm text-gray-400 mb-4">AVAILABLE_PROTOCOLS</h2>
+            <div id="options-container" class="grid gap-4">
+                <!-- Options will be injected here -->
+            </div>
+        </div>
+
+        <!-- Result Terminal (Hidden initially) -->
+        <div id="result-terminal" class="hidden bg-black border border-gray-700 rounded-lg p-6 font-mono text-sm shadow-2xl">
+            <div class="flex items-center gap-2 mb-4 border-b border-gray-800 pb-2">
+                <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                <span class="ml-2 text-gray-500">simulation_result.log</span>
+            </div>
+            <div class="space-y-4">
+                <div class="flex items-center gap-4">
+                    <div class="text-gray-500">SCORE:</div>
+                    <div id="result-score" class="text-4xl font-bold text-white">--</div>
+                </div>
+                <div>
+                    <div class="text-gray-500 mb-1">OUTCOME:</div>
+                    <div id="result-title" class="text-xl text-agri-green">--</div>
+                </div>
+                <div>
+                    <div class="text-gray-500 mb-1">ANALYSIS:</div>
+                    <div id="result-analysis" class="text-gray-300 leading-relaxed typing-effect">--</div>
+                </div>
+                <div class="bg-gray-900 p-4 rounded border border-gray-800 mt-4">
+                    <div class="text-xs text-gray-500 mb-2">METRICS_IMPACT:</div>
+                    <div id="result-metrics" class="grid grid-cols-3 gap-4 text-xs">
+                        <!-- Metrics injected here -->
+                    </div>
+                </div>
+                <button onclick="location.reload()" class="mt-6 w-full py-3 bg-agri-green hover:bg-green-600 text-black font-bold rounded transition-colors">
+                    INITIATE_NEW_SIMULATION
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
