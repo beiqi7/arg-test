@@ -12,13 +12,43 @@ app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret-key")
 
 # Initialize OpenAI client
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+try:
+    client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+except Exception as e:
+    client = None
+    print(f"OpenAI Client Init Error: {e}")
 
-# Mock data for fallback or initial structure
+# Mock data for fallback
 CROPS = ["小麦", "玉米", "水稻", "大豆", "番茄", "草莓"]
 STAGES = ["播种期", "幼苗期", "开花期", "结果期", "成熟期"]
 
-def get_ai_response(system_prompt, user_prompt):
+MOCK_SCENARIO = {
+    "environment": {"temp": "38°C", "humidity": "35%", "soil_moisture": "12%", "weather_forecast": "持续高温预警"},
+    "crop": {"name": "玉米", "stage": "抽穗期", "health": "65% (热胁迫)"},
+    "crisis": {"title": "极端高温热害", "description": "连续3天温度超过35°C，花粉活力急剧下降，若不干预预计减产40%。"},
+    "options": [
+        {"id": "A", "text": "启动紧急喷灌降温 (成本: $500, 效果: 显著)"},
+        {"id": "B", "text": "喷洒抗逆调节剂 (成本: $200, 效果: 中等)"},
+        {"id": "C", "text": "放弃干预，保存资金 (成本: $0, 风险: 极高)"}
+    ]
+}
+
+MOCK_EVALUATION = {
+    "score": 88,
+    "outcome_title": "危机缓解，产量保全",
+    "analysis": "【演示模式】你的决策非常及时。紧急喷灌虽然增加了短期成本，但成功将冠层温度降低了5°C，保住了关键的授粉期。预计最终产量仅受轻微影响。",
+    "metrics_change": {
+        "yield_projection": "+25%",
+        "budget": "-$500",
+        "sustainability": "+10"
+    }
+}
+
+def get_ai_response(system_prompt, user_prompt, is_scenario=True):
+    if not client or not os.getenv("OPENAI_API_KEY") or "sk-your" in os.getenv("OPENAI_API_KEY", ""):
+        print("Using Mock Data (No valid API Key)")
+        return MOCK_SCENARIO if is_scenario else MOCK_EVALUATION
+
     try:
         response = client.chat.completions.create(
             model="gpt-4o",
@@ -32,7 +62,7 @@ def get_ai_response(system_prompt, user_prompt):
         return json.loads(response.choices[0].message.content)
     except Exception as e:
         print(f"OpenAI API Error: {e}")
-        return None
+        return MOCK_SCENARIO if is_scenario else MOCK_EVALUATION
 
 @app.route('/')
 def index():
@@ -68,13 +98,11 @@ def new_scenario():
     
     user_prompt = f"生成一个关于 {crop} 在 {stage} 的复杂农业场景。"
     
-    scenario = get_ai_response(system_prompt, user_prompt)
+    scenario = get_ai_response(system_prompt, user_prompt, is_scenario=True)
     
-    if scenario:
-        session['current_scenario'] = scenario
-        return jsonify(scenario)
-    else:
-        return jsonify({"error": "Failed to generate scenario"}), 500
+    # Ensure session is populated even with mock data
+    session['current_scenario'] = scenario
+    return jsonify(scenario)
 
 @app.route('/api/evaluate', methods=['POST'])
 def evaluate_decision():
@@ -112,12 +140,8 @@ def evaluate_decision():
     请评估这个决策的短期和长期影响。
     """
     
-    result = get_ai_response(system_prompt, user_prompt)
-    
-    if result:
-        return jsonify(result)
-    else:
-        return jsonify({"error": "Failed to evaluate decision"}), 500
+    result = get_ai_response(system_prompt, user_prompt, is_scenario=False)
+    return jsonify(result)
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)
